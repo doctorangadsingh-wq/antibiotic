@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fluoroquinolone Clinical Audit Tool</title>
+    <style>
+        /* CSS Styles for a clean, clinical look */
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; padding: 20px; max-width: 1200px; margin: 0 auto; }
+        h1 { color: #2c3e50; text-align: center; }
+        
+        /* Form Section */
+        .input-container { background: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); margin-bottom: 30px; }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; }
+        
+        label { display: block; margin-bottom: 5px; font-weight: bold; color: #555; font-size: 0.9em; }
+        select, input, textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+        textarea { resize: vertical; height: 38px; } /* Compact initially */
+        
+        .btn-container { grid-column: 1 / -1; display: flex; gap: 10px; margin-top: 15px; }
+        button { padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; transition: background 0.2s; }
+        .btn-add { background-color: #27ae60; color: white; flex-grow: 1; }
+        .btn-add:hover { background-color: #219150; }
+        .btn-download { background-color: #2980b9; color: white; }
+        .btn-download:hover { background-color: #2471a3; }
+
+        /* Table Section */
+        .table-container { overflow-x: auto; background: white; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        table { width: 100%; border-collapse: collapse; min-width: 800px; }
+        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #ddd; font-size: 0.9em; }
+        th { background-color: #34495e; color: white; position: sticky; top: 0; }
+        tr:hover { background-color: #f1f1f1; }
+        
+        /* Status Colors for visual cues in the table */
+        .status-yes { color: #d35400; font-weight: bold; } /* Alert color for Yes/High Risk */
+        .status-no { color: #27ae60; }
+    </style>
+</head>
+<body>
+
+    <h1>🏥 Fluoroquinolone Prescription Audit</h1>
+
+    <div class="input-container">
+        <form id="auditForm">
+            <div class="form-grid">
+                
+                <div>
+                    <label for="antibiotic">Antibiotic Prescribed</label>
+                    <select id="antibiotic" required>
+                        <option value="" disabled selected>Select Drug...</option>
+                        <option value="Ciprofloxacin">Ciprofloxacin</option>
+                        <option value="Ofloxacin">Ofloxacin</option>
+                        <option value="Levofloxacin">Levofloxacin</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="indication">Indication</label>
+                    <select id="indication" required>
+                        <option value="" disabled selected>Select Condition...</option>
+                        <option value="Epididymitis">Epididymitis</option>
+                        <option value="Prostatitis">Prostatitis</option>
+                        <option value="UTI">UTI (Urinary Tract Infection)</option>
+                        <option value="Otitis Externa">Otitis Externa</option>
+                        <option value="Wound Infection">Wound Infection</option>
+                        <option value="PID">PID (Pelvic Inflammatory Disease)</option>
+                        <option value="LRTI">LRTI (Lower Resp. Tract)</option>
+                        <option value="H. Pylori">H. Pylori</option>
+                        <option value="Hospital Initiated">Hospital Initiated</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="lastResort">Last Resort Justification</label>
+                    <select id="lastResort" required>
+                        <option value="" disabled selected>Select Reason...</option>
+                        <option value="Yes - Culture Proven">YES: Culture Proven</option>
+                        <option value="Yes - Allergic to others">YES: Allergic to 1st line</option>
+                        <option value="No - Culture Based">NO: Culture (Sensitive to others)</option>
+                        <option value="No - No Proven Infection">NO: No Proven Infection</option>
+                        <option value="No - Not Indicated">NO: Not Indicated/Other</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="highRisk">High Risk Patient?</label>
+                    <select id="highRisk" required>
+                        <option value="No">No</option>
+                        <option value="Yes">Yes</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="safetyNetting">Safety Netting Given?</label>
+                    <select id="safetyNetting" required>
+                        <option value="No">No</option>
+                        <option value="Yes">Yes</option>
+                    </select>
+                </div>
+
+                <div style="grid-column: 1 / -1;">
+                    <label for="comments">Comments (Free Text)</label>
+                    <textarea id="comments" placeholder="Add clinical notes here..."></textarea>
+                </div>
+
+                <div class="btn-container">
+                    <button type="button" class="btn-add" onclick="addData()">+ Add Patient to Audit</button>
+                    <button type="button" class="btn-download" onclick="downloadCSV()">⬇ Download Excel/CSV</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="table-container">
+        <table id="auditTable">
+            <thead>
+                <tr>
+                    <th>Time Added</th>
+                    <th>Antibiotic</th>
+                    <th>Indication</th>
+                    <th>Last Resort Check</th>
+                    <th>High Risk</th>
+                    <th>Safety Netting</th>
+                    <th>Comments</th>
+                </tr>
+            </thead>
+            <tbody>
+                </tbody>
+        </table>
+    </div>
+
+    <script>
+        // FUNCTION: Add Data to Table
+        function addData() {
+            // 1. Get values
+            const antibiotic = document.getElementById('antibiotic').value;
+            const indication = document.getElementById('indication').value;
+            const lastResort = document.getElementById('lastResort').value;
+            const highRisk = document.getElementById('highRisk').value;
+            const safetyNetting = document.getElementById('safetyNetting').value;
+            const comments = document.getElementById('comments').value;
+
+            // 2. Validation
+            if (!antibiotic || !indication || !lastResort) {
+                alert("Please fill in the required fields (Antibiotic, Indication, Justification).");
+                return;
+            }
+
+            // 3. Create Row
+            const table = document.getElementById('auditTable').getElementsByTagName('tbody')[0];
+            const newRow = table.insertRow();
+            
+            // Get Timestamp
+            const now = new Date();
+            const timestamp = now.toLocaleTimeString() + ' ' + now.toLocaleDateString();
+
+            // Insert Cells
+            newRow.innerHTML = `
+                <td style="color:#7f8c8d; font-size:0.8em;">${timestamp}</td>
+                <td><strong>${antibiotic}</strong></td>
+                <td>${indication}</td>
+                <td>${lastResort}</td>
+                <td class="${highRisk === 'Yes' ? 'status-yes' : 'status-no'}">${highRisk}</td>
+                <td class="${safetyNetting === 'No' ? 'status-yes' : 'status-no'}">${safetyNetting}</td>
+                <td>${comments}</td>
+            `;
+
+            // 4. Reset Form for next patient (keep focus on top for speed)
+            document.getElementById('antibiotic').focus();
+            document.getElementById('comments').value = ""; 
+            // We usually keep dropdowns as they are or reset them? Let's reset indication/justification
+            document.getElementById('indication').value = "";
+            document.getElementById('lastResort').value = "";
+            // We usually keep the high risk/safety netting defaults
+        }
+
+        // FUNCTION: Download Table as CSV for Excel
+        function downloadCSV() {
+            const table = document.getElementById("auditTable");
+            let rows = Array.from(table.rows);
+            
+            // Process rows to CSV format
+            let csvContent = rows.map(row => {
+                let cells = Array.from(row.cells);
+                return cells.map(cell => {
+                    // Escape commas in text (like comments) so Excel doesn't break columns
+                    let text = cell.innerText.replace(/"/g, '""'); 
+                    return `"${text}"`; 
+                }).join(",");
+            }).join("\n");
+
+            // Create download link
+            const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+            const link = document.createElement("a");
+            const url = URL.createObjectURL(blob);
+            
+            link.setAttribute("href", url);
+            link.setAttribute("download", "Clinical_Audit_Data.csv");
+            link.style.visibility = "hidden";
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    </script>
+</body>
+</html>
+
